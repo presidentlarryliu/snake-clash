@@ -6,311 +6,378 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#0b0d12">
-<title>提词器 Teleprompter</title>
+<meta name="theme-color" content="#0A0C0F">
+<title>提词器</title>
 <style>
-  :root{
-    --bg:#0b0d12;
-    --panel:#151922;
-    --panel-2:#1e232f;
-    --line:#2a3040;
-    --text:#eef2f8;
-    --muted:#93a0b5;
-    --accent:#4f7cff;
-    --accent-2:#6a5cff;
-    --rec:#ff4d4f;
-    --radius:16px;
-  }
-  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
-  html,body{height:100%;}
-  body{
-    background:var(--bg);
-    color:var(--text);
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",Roboto,sans-serif;
-    overflow:hidden;
-    -webkit-user-select:none;user-select:none;
-  }
-  button{font-family:inherit;cursor:pointer;border:none;color:var(--text);}
-  .screen{
-    position:fixed;inset:0;display:none;flex-direction:column;
-    padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
-  }
-  .screen.active{display:flex;}
+/* ═══ tokens ═══ */
+:root{
+  --ink:#0A0C0F;
+  --slate:#14181E;
+  --raised:#1E242C;
+  --rule:#2C333D;
+  --paper:#F2F4F7;
+  --muted:#8892A0;
+  --dim:#5C6672;
+  --amber:#E8B54A;
+  --amber-dim:rgba(232,181,74,.16);
+  --tally:#FF3B30;
+  --r:14px;
+  --font-uk:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",Roboto,sans-serif;
+  --font-num:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;}
+body{
+  background:var(--ink);color:var(--paper);
+  font-family:var(--font-uk);
+  overflow:hidden;-webkit-user-select:none;user-select:none;
+  overscroll-behavior:none;
+}
+button{font-family:inherit;color:inherit;border:none;background:none;cursor:pointer;}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
 
-  /* ─────────── EDIT SCREEN ─────────── */
-  #editScreen{background:var(--bg);}
-  .edit-head{
-    display:flex;align-items:center;justify-content:space-between;
-    padding:18px 20px 12px;
-  }
-  .edit-head h1{font-size:20px;font-weight:700;letter-spacing:.2px;}
-  .edit-head .sub{font-size:12px;color:var(--muted);margin-top:2px;font-weight:400;}
-  .edit-body{flex:1;display:flex;flex-direction:column;padding:0 20px;min-height:0;}
-  textarea#script{
-    flex:1;width:100%;resize:none;
-    background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);
-    color:var(--text);font-size:18px;line-height:1.6;padding:16px;
-    -webkit-user-select:text;user-select:text;
-    outline:none;
-  }
-  textarea#script::placeholder{color:#59627a;}
-  .settings{
-    display:grid;grid-template-columns:1fr;gap:14px;
-    padding:16px 20px 8px;
-  }
-  .field{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;}
-  .field .row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
-  .field label{font-size:13px;color:var(--muted);font-weight:600;}
-  .field .val{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums;font-weight:700;}
-  input[type=range]{
-    -webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:6px;
-    background:var(--panel-2);outline:none;
-  }
-  input[type=range]::-webkit-slider-thumb{
-    -webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;
-    background:var(--accent);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);
-  }
-  input[type=range]::-moz-range-thumb{
-    width:26px;height:26px;border-radius:50%;background:var(--accent);border:3px solid #fff;
-  }
-  .toggles{display:flex;gap:10px;padding:0 20px 8px;flex-wrap:wrap;}
-  .chip{
-    flex:1;min-width:90px;background:var(--panel);border:1px solid var(--line);
-    border-radius:12px;padding:11px 8px;font-size:13px;font-weight:600;color:var(--muted);
-    text-align:center;transition:.15s;
-  }
-  .chip.on{background:rgba(79,124,255,.18);border-color:var(--accent);color:#cdd8ff;}
-  .edit-foot{padding:12px 20px calc(16px + env(safe-area-inset-bottom));}
-  .btn-primary{
-    width:100%;padding:17px;border-radius:16px;font-size:18px;font-weight:800;
-    background:linear-gradient(135deg,var(--accent),var(--accent-2));
-    display:flex;align-items:center;justify-content:center;gap:10px;
-    box-shadow:0 8px 24px rgba(79,124,255,.35);
-  }
-  .btn-primary:active{transform:scale(.98);}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;}
+.screen.on{display:flex;}
 
-  /* ─────────── PROMPTER / RECORD SCREEN ─────────── */
-  #recScreen{background:#000;}
-  #cam{
-    position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
-    background:#000;z-index:0;
-  }
-  #cam.mirror{transform:scaleX(-1);}
-  #camOff{
-    position:absolute;inset:0;z-index:0;display:none;
-    align-items:center;justify-content:center;flex-direction:column;gap:10px;
-    color:var(--muted);text-align:center;padding:30px;background:#05070c;
-  }
-  .scrim{
-    position:absolute;inset:0;z-index:1;pointer-events:none;
-    background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.15) 22%,rgba(0,0,0,.15) 78%,rgba(0,0,0,.6) 100%);
-  }
-  #promptWrap{
-    position:absolute;left:0;right:0;top:0;bottom:0;z-index:2;
-    overflow:hidden;
-  }
-  #promptInner{
-    position:absolute;left:0;right:0;top:0;
-    padding:60vh 26px 60vh;
-    font-size:42px;line-height:1.5;font-weight:700;
-    color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.85);
-    white-space:pre-wrap;word-break:break-word;
-    will-change:transform;
-  }
-  #promptInner.mirror{transform:scaleX(-1);}
-  #promptInner.flip{transform:scaleY(-1);}
-  #promptInner.mirror.flip{transform:scale(-1,-1);}
-  .readline{
-    position:absolute;left:0;right:0;top:38%;height:0;z-index:2;pointer-events:none;
-    border-top:2px solid rgba(79,124,255,.5);
-  }
-  .readline::before,.readline::after{
-    content:"";position:absolute;top:-7px;border:7px solid transparent;
-  }
-  .readline::before{left:6px;border-left-color:rgba(79,124,255,.8);}
-  .readline::after{right:6px;border-right-color:rgba(79,124,255,.8);}
+/* micro-label, hardware channel-strip style */
+.lbl{
+  font-size:10px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--dim);
+}
 
-  /* top bar in record screen */
-  .rec-top{
-    position:absolute;top:calc(10px + env(safe-area-inset-top));left:0;right:0;z-index:5;
-    display:flex;align-items:center;justify-content:space-between;padding:0 16px;
-  }
-  .pill{
-    display:flex;align-items:center;gap:7px;background:rgba(0,0,0,.5);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    padding:8px 13px;border-radius:999px;font-size:14px;font-weight:700;
-    font-variant-numeric:tabular-nums;
-  }
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--rec);}
-  .pill.live .dot{animation:blink 1s steps(1) infinite;}
-  @keyframes blink{50%{opacity:.25;}}
-  .icon-btn{
-    width:44px;height:44px;border-radius:50%;background:rgba(0,0,0,.5);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    display:flex;align-items:center;justify-content:center;font-size:20px;
-  }
+/* ═══════ SETUP SCREEN ═══════ */
+#setup{
+  padding:calc(env(safe-area-inset-top) + 14px) 0 0;
+  gap:0;
+}
+.head{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 18px 12px;flex:none;
+}
+.head .title{font-size:23px;font-weight:800;letter-spacing:-.02em;line-height:1;}
+.head .kicker{font-size:10px;font-weight:700;letter-spacing:.16em;color:var(--amber);
+  text-transform:uppercase;margin-bottom:6px;}
+.ghost{
+  font-size:12px;font-weight:600;color:var(--muted);
+  border:1px solid var(--rule);border-radius:999px;padding:7px 13px;
+}
+.ghost:active{background:var(--raised);}
 
-  /* side quick sliders */
-  .side{
-    position:absolute;z-index:5;right:12px;top:50%;transform:translateY(-50%);
-    display:flex;flex-direction:column;gap:16px;align-items:center;
-  }
-  .side .grp{display:flex;flex-direction:column;align-items:center;gap:6px;
-    background:rgba(0,0,0,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    padding:12px 8px;border-radius:16px;}
-  .side .glabel{font-size:11px;color:#cfd8ea;font-weight:700;}
-  .vbtn{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.12);
-    font-size:22px;font-weight:800;display:flex;align-items:center;justify-content:center;line-height:1;}
-  .vbtn:active{background:rgba(255,255,255,.28);}
-  .vval{font-size:12px;color:#fff;font-weight:700;font-variant-numeric:tabular-nums;min-width:34px;text-align:center;}
+.slate{
+  flex:1;min-height:0;margin:0 18px;display:flex;flex-direction:column;
+  background:var(--slate);border:1px solid var(--rule);border-radius:var(--r);
+  overflow:hidden;
+}
+.slate-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 13px;border-bottom:1px solid var(--rule);background:rgba(0,0,0,.22);flex:none;
+}
+.slate-bar .stat{font-family:var(--font-num);font-size:11px;color:var(--muted);
+  font-variant-numeric:tabular-nums;}
+.slate-bar .stat b{color:var(--amber);font-weight:600;}
+textarea#script{
+  flex:1;width:100%;resize:none;background:none;border:none;outline:none;
+  color:var(--paper);font-family:inherit;font-size:17px;line-height:1.62;
+  padding:14px;-webkit-user-select:text;user-select:text;
+}
+textarea#script::placeholder{color:var(--dim);}
 
-  /* bottom controls */
-  .rec-bottom{
-    position:absolute;left:0;right:0;bottom:calc(20px + env(safe-area-inset-bottom));z-index:5;
-    display:flex;align-items:center;justify-content:center;gap:34px;
-  }
-  .ctrl{
-    width:58px;height:58px;border-radius:50%;background:rgba(0,0,0,.5);
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    display:flex;align-items:center;justify-content:center;font-size:24px;
-  }
-  .ctrl:active{transform:scale(.94);}
-  .ctrl small{font-size:0;}
-  .record-btn{
-    width:78px;height:78px;border-radius:50%;background:transparent;
-    border:5px solid #fff;display:flex;align-items:center;justify-content:center;
-    box-shadow:0 4px 20px rgba(0,0,0,.5);
-  }
-  .record-btn .inner{width:56px;height:56px;border-radius:50%;background:var(--rec);transition:.2s;}
-  .record-btn.recording .inner{width:30px;height:30px;border-radius:8px;}
-  .record-btn:active{transform:scale(.95);}
+/* channel strips */
+.strips{display:flex;flex-direction:column;gap:9px;padding:14px 18px 0;flex:none;}
+.strip{
+  background:var(--slate);border:1px solid var(--rule);border-radius:var(--r);
+  padding:11px 14px 13px;
+}
+.strip .top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:9px;}
+.strip .read{
+  font-family:var(--font-num);font-size:13px;font-weight:600;color:var(--paper);
+  font-variant-numeric:tabular-nums;
+}
+.strip .read span{color:var(--dim);font-size:11px;margin-left:5px;}
+input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:4px;
+  background:var(--raised);outline:none;display:block;
+}
+input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;width:24px;height:24px;border-radius:50%;
+  background:var(--amber);border:none;box-shadow:0 1px 6px rgba(0,0,0,.55);
+}
+input[type=range]::-moz-range-thumb{
+  width:24px;height:24px;border-radius:50%;background:var(--amber);border:none;
+}
 
-  /* countdown */
-  #countdown{
-    position:absolute;inset:0;z-index:8;display:none;align-items:center;justify-content:center;
-    background:rgba(0,0,0,.5);font-size:120px;font-weight:900;color:#fff;
-    text-shadow:0 4px 30px rgba(0,0,0,.6);
-  }
+/* toggles */
+.toggles{display:flex;gap:8px;padding:12px 18px 0;flex:none;}
+.tog{
+  flex:1;border:1px solid var(--rule);border-radius:12px;padding:10px 6px 9px;
+  display:flex;flex-direction:column;align-items:center;gap:5px;
+  background:var(--slate);transition:background .15s,border-color .15s;
+}
+.tog .tn{font-size:12px;font-weight:700;color:var(--muted);}
+.tog .ts{font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--dim);text-transform:uppercase;}
+.tog[aria-pressed="true"]{background:var(--amber-dim);border-color:rgba(232,181,74,.55);}
+.tog[aria-pressed="true"] .tn{color:var(--amber);}
+.tog[aria-pressed="true"] .ts{color:rgba(232,181,74,.75);}
 
-  /* ─────────── REVIEW SCREEN ─────────── */
-  #reviewScreen{background:#000;}
-  #reviewVideo{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:0;}
-  .review-top{position:absolute;top:calc(12px + env(safe-area-inset-top));left:16px;z-index:5;}
-  .review-bottom{
-    position:absolute;left:0;right:0;bottom:calc(24px + env(safe-area-inset-bottom));z-index:5;
-    display:flex;gap:12px;padding:0 20px;
-  }
-  .review-bottom a,.review-bottom button{
-    flex:1;text-align:center;text-decoration:none;padding:15px;border-radius:14px;
-    font-size:16px;font-weight:700;background:rgba(255,255,255,.14);color:#fff;
-    backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
-    display:flex;align-items:center;justify-content:center;gap:8px;
-  }
-  .review-bottom a.save{background:linear-gradient(135deg,var(--accent),var(--accent-2));}
-  .hint{
-    position:absolute;left:20px;right:20px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:5;
-    text-align:center;font-size:12px;color:#c7d0e0;background:rgba(0,0,0,.45);
-    padding:8px 12px;border-radius:10px;backdrop-filter:blur(6px);
-  }
-  .toast{
-    position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:99;
-    background:rgba(20,24,32,.95);border:1px solid var(--line);color:#fff;
-    padding:12px 18px;border-radius:12px;font-size:14px;font-weight:600;
-    opacity:0;transition:.25s;pointer-events:none;max-width:88vw;text-align:center;
-  }
-  .toast.show{opacity:1;}
+.foot{padding:14px 18px calc(14px + env(safe-area-inset-bottom));flex:none;}
+.cta{
+  width:100%;padding:16px;border-radius:var(--r);
+  background:var(--paper);color:var(--ink);
+  font-size:17px;font-weight:800;letter-spacing:-.01em;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+}
+.cta:active{transform:scale(.985);}
+.cta .bead{width:11px;height:11px;border-radius:50%;background:var(--tally);flex:none;}
+
+/* ═══════ PROMPTER / RECORD ═══════ */
+#stage{background:#000;}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000;z-index:0;}
+#cam.mir{transform:scaleX(-1);}
+#noCam{
+  position:absolute;inset:0;z-index:0;display:none;flex-direction:column;
+  align-items:center;justify-content:center;gap:9px;text-align:center;padding:34px;
+  background:radial-gradient(ellipse at 50% 38%,#161B22 0%,#080A0D 72%);
+  transition:opacity .45s;
+}
+#noCam.faded .nc-t,#noCam.faded .nc-s{opacity:0;transition:opacity .45s;}
+#noCam .nc-t{font-size:14px;font-weight:700;color:var(--muted);}
+#noCam .nc-s{font-size:12px;color:var(--dim);line-height:1.55;max-width:270px;}
+.scrim{
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.62) 0%,rgba(0,0,0,.12) 20%,
+             rgba(0,0,0,.12) 74%,rgba(0,0,0,.72) 100%);
+}
+#wrap{
+  position:absolute;inset:0;z-index:2;overflow:hidden;touch-action:none;
+  /* fade the copy out at both ends so it never fights the HUD or the transport */
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 79%,transparent 96%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 11%,#000 79%,transparent 96%);
+}
+#text{
+  position:absolute;left:0;right:0;top:0;
+  /* right gutter clears the side rockers so text never runs under them */
+  padding:52vh 68px 62vh 30px;
+  font-size:42px;line-height:1.5;font-weight:650;color:var(--paper);
+  text-shadow:0 2px 14px rgba(0,0,0,.9),0 0 3px rgba(0,0,0,.6);
+  white-space:pre-wrap;word-break:break-word;will-change:transform;
+}
+/* eye-line marker */
+.eyeline{position:absolute;left:0;right:0;top:38%;z-index:3;pointer-events:none;
+  display:flex;align-items:center;gap:7px;padding:0 9px;opacity:.5;}
+.eyeline i{display:block;height:1px;background:linear-gradient(90deg,transparent,var(--amber));flex:1;}
+.eyeline i+i{background:linear-gradient(90deg,var(--amber),transparent);}
+.eyeline b{width:5px;height:5px;border-radius:50%;background:var(--amber);flex:none;}
+
+/* progress rail — how much script is left */
+.rail{position:absolute;right:0;top:0;bottom:0;width:2px;z-index:3;background:rgba(255,255,255,.1);pointer-events:none;}
+.rail .fill{position:absolute;left:0;right:0;top:0;background:var(--amber);height:0;}
+
+/* HUD */
+.hud-top{
+  position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:0;right:0;z-index:6;
+  display:flex;align-items:center;justify-content:space-between;padding:0 14px;
+}
+.tc{
+  display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+  background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font-family:var(--font-num);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;
+}
+.tc .bead{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none;}
+.tc.rolling .bead{background:var(--tally);animation:tally 1s steps(1) infinite;}
+.tc .left{color:var(--dim);}
+@keyframes tally{50%{opacity:.2;}}
+@media (prefers-reduced-motion:reduce){.tc.rolling .bead{animation:none;}}
+.round{
+  width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.55);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;
+}
+
+/* side rockers */
+.rockers{
+  position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:6;
+  display:flex;flex-direction:column;gap:11px;
+}
+.rock{
+  display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 6px;
+  border-radius:14px;background:rgba(0,0,0,.5);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.rock .rl{font-size:9px;font-weight:700;letter-spacing:.12em;color:var(--dim);text-transform:uppercase;}
+.rock .rv{font-family:var(--font-num);font-size:12px;font-weight:600;color:var(--amber);
+  font-variant-numeric:tabular-nums;min-width:30px;text-align:center;}
+.rb{width:36px;height:32px;border-radius:9px;display:flex;align-items:center;justify-content:center;}
+.rb:active{background:rgba(255,255,255,.16);}
+.rb svg{width:15px;height:15px;}
+
+/* transport */
+.hud-bot{
+  position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 20px);z-index:6;
+  display:flex;align-items:center;justify-content:center;gap:32px;
+}
+.tbtn{
+  width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.5);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  display:flex;align-items:center;justify-content:center;
+}
+.tbtn:active{transform:scale(.93);}
+.tbtn svg{width:21px;height:21px;}
+.shutter{
+  width:74px;height:74px;border-radius:50%;background:none;border:4px solid var(--paper);
+  display:flex;align-items:center;justify-content:center;flex:none;
+  box-shadow:0 3px 18px rgba(0,0,0,.55);
+}
+.shutter .core{width:56px;height:56px;border-radius:50%;background:var(--tally);
+  transition:width .22s,height .22s,border-radius .22s;}
+.shutter.rolling .core{width:26px;height:26px;border-radius:7px;}
+.shutter.silent .core{background:var(--paper);}
+.shutter:active{transform:scale(.95);}
+
+/* countdown */
+#cd{
+  position:absolute;inset:0;z-index:9;display:none;align-items:center;justify-content:center;
+  background:rgba(0,0,0,.55);
+  font-family:var(--font-num);font-size:104px;font-weight:600;color:var(--paper);
+  font-variant-numeric:tabular-nums;
+}
+
+/* ═══════ REVIEW ═══════ */
+#review{background:#000;}
+#rv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000;z-index:0;}
+.rv-top{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:14px;z-index:5;}
+.rv-note{
+  position:absolute;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom) + 92px);z-index:5;
+  text-align:center;font-size:11.5px;line-height:1.55;color:var(--muted);
+  background:rgba(0,0,0,.55);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  padding:9px 13px;border-radius:11px;
+}
+.rv-bot{
+  position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 22px);z-index:5;
+  display:flex;gap:10px;padding:0 18px;
+}
+.rv-bot a,.rv-bot button{
+  flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+  padding:14px;border-radius:var(--r);font-size:15px;font-weight:700;
+  text-decoration:none;color:var(--paper);background:rgba(255,255,255,.13);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+}
+.rv-bot a.keep{background:var(--paper);color:var(--ink);}
+
+.toast{
+  position:fixed;left:50%;bottom:118px;transform:translateX(-50%);z-index:99;
+  background:rgba(16,20,26,.96);border:1px solid var(--rule);
+  padding:11px 17px;border-radius:11px;font-size:13px;font-weight:600;
+  max-width:86vw;text-align:center;line-height:1.5;
+  opacity:0;transition:opacity .22s;pointer-events:none;
+}
+.toast.show{opacity:1;}
+#measure{position:absolute;visibility:hidden;pointer-events:none;left:-9999px;top:0;
+  white-space:pre-wrap;word-break:break-word;}
 </style>
 </head>
 <body>
 
-<!-- ══════════ EDIT SCREEN ══════════ -->
-<section id="editScreen" class="screen active">
-  <div class="edit-head">
+<!-- ══════ SETUP ══════ -->
+<section id="setup" class="screen on">
+  <div class="head">
     <div>
-      <h1>提词器</h1>
-      <div class="sub">粘贴文字稿，一键开始录制</div>
+      <div class="kicker">Teleprompter</div>
+      <div class="title">提词器</div>
     </div>
-    <div class="pill" style="background:var(--panel);border:1px solid var(--line);" id="clearBtn">🗑️ 清空</div>
+    <button class="ghost" id="clear">清空</button>
   </div>
 
-  <div class="edit-body">
+  <div class="slate">
+    <div class="slate-bar">
+      <span class="lbl">Script</span>
+      <span class="stat" id="stat">0 字</span>
+    </div>
     <textarea id="script" placeholder="在这里粘贴或输入你的文字稿…
 
-提示：留一个空行表示分段，滚动时更清晰。"></textarea>
+空一行分段，滚动的时候更好读。"></textarea>
   </div>
 
-  <div class="settings">
-    <div class="field">
-      <div class="row"><label>字体大小</label><span class="val" id="fontVal">42 px</span></div>
-      <input id="fontRange" type="range" min="24" max="96" step="2" value="42">
+  <div class="strips">
+    <div class="strip">
+      <div class="top"><span class="lbl">Size 字号</span><span class="read" id="fRead">42<span>px</span></span></div>
+      <input id="fRange" type="range" min="24" max="96" step="2" value="42" aria-label="字号">
     </div>
-    <div class="field">
-      <div class="row"><label>滚动速度</label><span class="val" id="speedVal">中速</span></div>
-      <input id="speedRange" type="range" min="10" max="200" step="5" value="60">
+    <div class="strip">
+      <div class="top"><span class="lbl">Speed 速度</span><span class="read" id="sRead">60<span>中速</span></span></div>
+      <input id="sRange" type="range" min="10" max="200" step="5" value="60" aria-label="滚动速度">
     </div>
   </div>
 
   <div class="toggles">
-    <div class="chip" id="tMirror">🪞 镜像文字</div>
-    <div class="chip" id="tCountdown">⏱️ 3 秒倒数</div>
-    <div class="chip" id="tCamera">📷 录像</div>
+    <button class="tog" id="tCam" aria-pressed="true"><span class="tn">录像</span><span class="ts">Camera</span></button>
+    <button class="tog" id="tCd" aria-pressed="true"><span class="tn">倒数</span><span class="ts">3-2-1</span></button>
+    <button class="tog" id="tMir" aria-pressed="false"><span class="tn">镜像</span><span class="ts">Mirror</span></button>
   </div>
 
-  <div class="edit-foot">
-    <button class="btn-primary" id="startBtn">▶️ 开始录制</button>
+  <div class="foot">
+    <button class="cta" id="go"><span class="bead"></span><span id="goLabel">开始录制</span></button>
   </div>
+  <div id="measure"></div>
 </section>
 
-<!-- ══════════ RECORD / PROMPTER SCREEN ══════════ -->
-<section id="recScreen" class="screen">
+<!-- ══════ PROMPTER ══════ -->
+<section id="stage" class="screen">
   <video id="cam" playsinline autoplay muted></video>
-  <div id="camOff">
-    <div style="font-size:40px">📷</div>
-    <div>未开启摄像头（纯提词模式）</div>
-    <div style="font-size:12px">可在设置里打开「录像」</div>
+  <div id="noCam">
+    <div class="nc-t">纯提词模式</div>
+    <div class="nc-s" id="noCamMsg">摄像头未开启。文字照常滚动，你可以用另一台设备录像。</div>
   </div>
   <div class="scrim"></div>
 
-  <div id="promptWrap"><div id="promptInner"></div></div>
-  <div class="readline" id="readline"></div>
+  <div id="wrap"><div id="text"></div></div>
+  <div class="eyeline"><i></i><b></b><i></i></div>
+  <div class="rail"><div class="fill" id="railFill"></div></div>
 
-  <div class="rec-top">
-    <div class="pill" id="statusPill"><span class="dot"></span><span id="timer">00:00</span></div>
-    <button class="icon-btn" id="exitBtn">✕</button>
+  <div class="hud-top">
+    <div class="tc" id="tc"><span class="bead"></span><span id="clock">00:00</span><span class="left" id="left"></span></div>
+    <button class="round" id="quit" aria-label="退出">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </div>
 
-  <div class="side">
-    <div class="grp">
-      <div class="glabel">字号</div>
-      <button class="vbtn" id="fontUp">＋</button>
-      <div class="vval" id="fontMini">42</div>
-      <button class="vbtn" id="fontDown">－</button>
+  <div class="rockers">
+    <div class="rock">
+      <div class="rl">Size</div>
+      <button class="rb" id="fUp" aria-label="字号增大"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div class="rv" id="fMini">42</div>
+      <button class="rb" id="fDn" aria-label="字号减小"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
     </div>
-    <div class="grp">
-      <div class="glabel">速度</div>
-      <button class="vbtn" id="speedUp">＋</button>
-      <div class="vval" id="speedMini">60</div>
-      <button class="vbtn" id="speedDown">－</button>
+    <div class="rock">
+      <div class="rl">Speed</div>
+      <button class="rb" id="sUp" aria-label="速度加快"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+      <div class="rv" id="sMini">60</div>
+      <button class="rb" id="sDn" aria-label="速度减慢"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14"/></svg></button>
     </div>
   </div>
 
-  <div class="rec-bottom">
-    <button class="ctrl" id="restartBtn" title="重头开始">⏮️</button>
-    <button class="record-btn" id="recBtn"><span class="inner"></span></button>
-    <button class="ctrl" id="playBtn" title="播放/暂停滚动">⏸️</button>
+  <div class="hud-bot">
+    <button class="tbtn" id="rewind" aria-label="回到开头">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h2.5v14H6zM19 5v14l-9.5-7z"/></svg>
+    </button>
+    <button class="shutter" id="shutter" aria-label="开始录制"><span class="core"></span></button>
+    <button class="tbtn" id="toggle" aria-label="暂停或继续滚动">
+      <svg id="tIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>
+    </button>
   </div>
 
-  <div id="countdown">3</div>
+  <div id="cd">3</div>
 </section>
 
-<!-- ══════════ REVIEW SCREEN ══════════ -->
-<section id="reviewScreen" class="screen">
-  <video id="reviewVideo" controls playsinline></video>
-  <div class="review-top"><button class="icon-btn" id="reviewBack">✕</button></div>
-  <div class="hint" id="saveHint">点「保存」下载视频；或长按视频选择「存储到相册 / 分享」。</div>
-  <div class="review-bottom">
-    <button id="redoBtn">🔄 重录</button>
-    <a id="saveLink" class="save" download="teleprompter.mp4">⬇️ 保存视频</a>
+<!-- ══════ REVIEW ══════ -->
+<section id="review" class="screen">
+  <video id="rv" controls playsinline></video>
+  <div class="rv-top"><button class="round" id="rvBack" aria-label="返回">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+  </button></div>
+  <div class="rv-note" id="rvNote">点「保存视频」下载；或长按画面选择「存储到相册」。</div>
+  <div class="rv-bot">
+    <button id="again">重录</button>
+    <a id="keep" class="keep" download="teleprompter.mp4">保存视频</a>
   </div>
 </section>
 
@@ -318,227 +385,303 @@
 
 <script>
 (function(){
-  "use strict";
-  const $ = s => document.querySelector(s);
+"use strict";
+var $=function(s){return document.querySelector(s);};
 
-  // ---------- state / persisted settings ----------
-  const store = {
-    get(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
-    set(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
-  };
-  const state = {
-    font:   store.get('tp_font', 42),
-    speed:  store.get('tp_speed', 60),      // px per second
-    mirror: store.get('tp_mirror', false),
-    countdown: store.get('tp_countdown', true),
-    camera: store.get('tp_camera', true),
-  };
+/* ─── persisted state ─── */
+var store={
+  get:function(k,d){try{var v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}},
+  set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+};
+var S={
+  font:store.get('tp_font',42),
+  speed:store.get('tp_speed',60),
+  cam:store.get('tp_cam',true),
+  cd:store.get('tp_cd',true),
+  mir:store.get('tp_mir',false)
+};
 
-  // ---------- elements ----------
-  const editScreen=$('#editScreen'), recScreen=$('#recScreen'), reviewScreen=$('#reviewScreen');
-  const scriptEl=$('#script');
-  const fontRange=$('#fontRange'), speedRange=$('#speedRange');
-  const fontVal=$('#fontVal'), speedVal=$('#speedVal');
-  const tMirror=$('#tMirror'), tCountdown=$('#tCountdown'), tCamera=$('#tCamera');
-  const cam=$('#cam'), camOff=$('#camOff');
-  const promptWrap=$('#promptWrap'), promptInner=$('#promptInner');
-  const timerEl=$('#timer'), statusPill=$('#statusPill');
-  const fontMini=$('#fontMini'), speedMini=$('#speedMini');
-  const recBtn=$('#recBtn'), playBtn=$('#playBtn'), restartBtn=$('#restartBtn'), exitBtn=$('#exitBtn');
-  const countdownEl=$('#countdown');
-  const reviewVideo=$('#reviewVideo'), saveLink=$('#saveLink'), redoBtn=$('#redoBtn'), reviewBack=$('#reviewBack');
-  const toastEl=$('#toast');
+var setup=$('#setup'),stage=$('#stage'),review=$('#review');
+var scriptEl=$('#script'),statEl=$('#stat'),measure=$('#measure');
+var fRange=$('#fRange'),sRange=$('#sRange'),fRead=$('#fRead'),sRead=$('#sRead');
+var tCam=$('#tCam'),tCd=$('#tCd'),tMir=$('#tMir'),goLabel=$('#goLabel');
+var cam=$('#cam'),noCam=$('#noCam'),noCamMsg=$('#noCamMsg');
+var wrap=$('#wrap'),textEl=$('#text'),railFill=$('#railFill');
+var clock=$('#clock'),leftEl=$('#left'),tc=$('#tc');
+var fMini=$('#fMini'),sMini=$('#sMini');
+var shutter=$('#shutter'),toggleBtn=$('#toggle'),tIcon=$('#tIcon'),rewind=$('#rewind'),quit=$('#quit');
+var cd=$('#cd'),rv=$('#rv'),keep=$('#keep'),again=$('#again'),rvBack=$('#rvBack'),rvNote=$('#rvNote');
+var toastEl=$('#toast');
 
-  function toast(msg){ toastEl.textContent=msg; toastEl.classList.add('show');
-    clearTimeout(toast._t); toast._t=setTimeout(()=>toastEl.classList.remove('show'),2600); }
+var ICON_PAUSE='<path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>';
+var ICON_PLAY='<path d="M8 5v14l11-7z"/>';
 
-  function speedLabel(v){ return v<=35?'慢速':v<=90?'中速':v<=140?'快速':'极快'; }
+var toastT;
+function toast(m){toastEl.textContent=m;toastEl.classList.add('show');
+  clearTimeout(toastT);toastT=setTimeout(function(){toastEl.classList.remove('show');},2800);}
+function speedWord(v){return v<=35?'慢速':v<=90?'中速':v<=140?'快速':'极快';}
+function mmss(sec){sec=Math.max(0,Math.round(sec));
+  return String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');}
 
-  // ---------- init edit screen from state ----------
-  scriptEl.value = store.get('tp_script','');
-  fontRange.value = state.font; speedRange.value = state.speed;
-  function refreshEditUI(){
-    fontVal.textContent = state.font+' px';
-    speedVal.textContent = speedLabel(state.speed)+' · '+state.speed;
-    tMirror.classList.toggle('on', state.mirror);
-    tCountdown.classList.toggle('on', state.countdown);
-    tCamera.classList.toggle('on', state.camera);
+/* ─── setup screen ─── */
+scriptEl.value=store.get('tp_script','');
+fRange.value=S.font;sRange.value=S.speed;
+
+/* estimate duration by measuring the script at the real prompter metrics */
+function estimate(){
+  var t=scriptEl.value;
+  if(!t.trim())return 0;
+  measure.style.width=(window.innerWidth-98)+'px';   /* matches #text padding 30 + 68 */
+  measure.style.fontSize=S.font+'px';
+  measure.style.lineHeight='1.5';
+  measure.style.fontWeight='650';
+  measure.textContent=t;
+  /* #text is padded 52vh above / 62vh below, so the real travel is
+     text height + 14% of the viewport beyond one screenful. */
+  var travel=measure.scrollHeight+0.14*window.innerHeight;
+  return travel/S.speed;
+}
+function refreshSetup(){
+  fRead.innerHTML=S.font+'<span>px</span>';
+  sRead.innerHTML=S.speed+'<span>'+speedWord(S.speed)+'</span>';
+  tCam.setAttribute('aria-pressed',String(S.cam));
+  tCd.setAttribute('aria-pressed',String(S.cd));
+  tMir.setAttribute('aria-pressed',String(S.mir));
+  goLabel.textContent=S.cam?'开始录制':'开始提词';
+  var n=scriptEl.value.replace(/\s/g,'').length;
+  var sec=estimate();
+  statEl.innerHTML=n?(n+' 字 · 约 <b>'+mmss(sec)+'</b>'):'0 字';
+}
+refreshSetup();
+
+fRange.addEventListener('input',function(){S.font=+fRange.value;store.set('tp_font',S.font);refreshSetup();});
+sRange.addEventListener('input',function(){S.speed=+sRange.value;store.set('tp_speed',S.speed);refreshSetup();});
+scriptEl.addEventListener('input',function(){store.set('tp_script',scriptEl.value);refreshSetup();});
+$('#clear').addEventListener('click',function(){
+  if(scriptEl.value&&!confirm('清空文字稿？'))return;
+  scriptEl.value='';store.set('tp_script','');refreshSetup();scriptEl.focus();
+});
+tCam.addEventListener('click',function(){S.cam=!S.cam;store.set('tp_cam',S.cam);refreshSetup();});
+tCd.addEventListener('click',function(){S.cd=!S.cd;store.set('tp_cd',S.cd);refreshSetup();});
+tMir.addEventListener('click',function(){S.mir=!S.mir;store.set('tp_mir',S.mir);refreshSetup();});
+
+function show(el){[setup,stage,review].forEach(function(s){s.classList.remove('on');});el.classList.add('on');}
+
+/* ─── scroll engine ─── */
+var sc={pos:0,run:false,raf:0,last:0};
+function applyType(){
+  textEl.style.fontSize=S.font+'px';
+  fMini.textContent=S.font;sMini.textContent=S.speed;
+}
+function maxPos(){return Math.max(1,textEl.scrollHeight-wrap.clientHeight);}
+function paint(){
+  textEl.style.transform=(S.mir?'scaleX(-1) ':'')+'translateY('+(-sc.pos)+'px)';
+  var m=maxPos(),p=Math.min(1,sc.pos/m);
+  railFill.style.height=(p*100)+'%';
+  leftEl.textContent='-'+mmss((m-sc.pos)/S.speed);
+}
+function frame(ts){
+  if(!sc.run)return;
+  if(!sc.last)sc.last=ts;
+  var dt=(ts-sc.last)/1000;sc.last=ts;
+  sc.pos+=S.speed*dt;
+  var m=maxPos();
+  if(sc.pos>=m){sc.pos=m;paint();pause();toast('稿子读完了');return;}
+  paint();
+  sc.raf=requestAnimationFrame(frame);
+}
+function play(){
+  if(sc.run)return;
+  if(sc.pos>=maxPos())sc.pos=0;
+  sc.run=true;sc.last=0;tIcon.innerHTML=ICON_PAUSE;
+  noCam.classList.add('faded');   /* clear the placeholder out from behind the text */
+  sc.raf=requestAnimationFrame(frame);
+}
+function pause(){sc.run=false;cancelAnimationFrame(sc.raf);tIcon.innerHTML=ICON_PLAY;}
+function rewindAll(){sc.pos=0;paint();}
+
+toggleBtn.addEventListener('click',function(){sc.run?pause():play();});
+rewind.addEventListener('click',function(){rewindAll();play();});
+
+/* drag to scrub, tap to pause/resume */
+var drag=null;
+wrap.addEventListener('pointerdown',function(e){
+  drag={y:e.clientY,pos:sc.pos,moved:false,was:sc.run};
+  if(sc.run)pause();
+  wrap.setPointerCapture(e.pointerId);
+});
+wrap.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var dy=e.clientY-drag.y;
+  if(Math.abs(dy)>4)drag.moved=true;
+  sc.pos=Math.max(0,Math.min(maxPos(),drag.pos-dy));
+  paint();
+});
+wrap.addEventListener('pointerup',function(e){
+  if(!drag)return;
+  var d=drag;drag=null;
+  try{wrap.releasePointerCapture(e.pointerId);}catch(err){}
+  if(d.moved){if(d.was)play();}          // scrubbed → keep prior run state
+  else if(!d.was)play();                  // tap while paused → resume
+});
+wrap.addEventListener('pointercancel',function(){drag=null;});
+
+function bumpFont(d){S.font=Math.max(24,Math.min(96,S.font+d));store.set('tp_font',S.font);
+  fRange.value=S.font;applyType();paint();refreshSetup();}
+function bumpSpeed(d){S.speed=Math.max(10,Math.min(200,S.speed+d));store.set('tp_speed',S.speed);
+  sRange.value=S.speed;applyType();paint();refreshSetup();}
+$('#fUp').addEventListener('click',function(){bumpFont(2);});
+$('#fDn').addEventListener('click',function(){bumpFont(-2);});
+$('#sUp').addEventListener('click',function(){bumpSpeed(5);});
+$('#sDn').addEventListener('click',function(){bumpSpeed(-5);});
+
+/* ─── screen wake lock ─── */
+var lock=null;
+async function keepAwake(){
+  try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen');}catch(e){}
+}
+function releaseAwake(){try{if(lock){lock.release();lock=null;}}catch(e){}}
+document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'&&stage.classList.contains('on'))keepAwake();
+});
+
+/* ─── camera + recording ─── */
+var stream=null,rec=null,chunks=[],mime='',rolling=false,url=null,tInt=null,t0=0;
+
+function pickMime(){
+  if(!window.MediaRecorder)return null;
+  var opts=['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus',
+            'video/webm;codecs=vp8,opus','video/webm'];
+  for(var i=0;i<opts.length;i++){
+    try{if(MediaRecorder.isTypeSupported(opts[i]))return opts[i];}catch(e){}
   }
-  refreshEditUI();
-
-  fontRange.addEventListener('input',()=>{ state.font=+fontRange.value; store.set('tp_font',state.font); refreshEditUI(); });
-  speedRange.addEventListener('input',()=>{ state.speed=+speedRange.value; store.set('tp_speed',state.speed); refreshEditUI(); });
-  scriptEl.addEventListener('input',()=> store.set('tp_script', scriptEl.value));
-  $('#clearBtn').addEventListener('click',()=>{ if(scriptEl.value && !confirm('清空文字稿？')) return; scriptEl.value=''; store.set('tp_script',''); scriptEl.focus(); });
-
-  tMirror.addEventListener('click',()=>{ state.mirror=!state.mirror; store.set('tp_mirror',state.mirror); refreshEditUI(); });
-  tCountdown.addEventListener('click',()=>{ state.countdown=!state.countdown; store.set('tp_countdown',state.countdown); refreshEditUI(); });
-  tCamera.addEventListener('click',()=>{ state.camera=!state.camera; store.set('tp_camera',state.camera); refreshEditUI(); });
-
-  // ---------- screen switching ----------
-  function show(el){ [editScreen,recScreen,reviewScreen].forEach(s=>s.classList.remove('active')); el.classList.add('active'); }
-
-  // ---------- scrolling engine ----------
-  const scroll = { pos:0, playing:false, raf:0, last:0 };
-  function applyPrompt(){
-    promptInner.style.fontSize = state.font+'px';
-    promptInner.classList.toggle('mirror', state.mirror);
-    fontMini.textContent = state.font;
-    speedMini.textContent = state.speed;
+  return '';
+}
+function silentMode(msg){
+  S.cam=false;
+  cam.style.display='none';noCam.style.display='flex';
+  shutter.classList.add('silent');
+  shutter.setAttribute('aria-label','开始提词');
+  if(msg)noCamMsg.textContent=msg;
+}
+async function openCam(){
+  if(!S.cam){silentMode('摄像头未开启。文字照常滚动，你可以用另一台设备录像。');return;}
+  cam.style.display='';noCam.style.display='none';noCam.classList.remove('faded');
+  shutter.classList.remove('silent');
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    silentMode('这个浏览器环境不支持调用摄像头，已切换到纯提词模式。');
+    return;
   }
-  function maxScroll(){ return Math.max(0, promptInner.scrollHeight - promptWrap.clientHeight); }
-  function renderScroll(){ promptInner.style.transform = (state.mirror?'scaleX(-1) ':'') + 'translateY(' + (-scroll.pos) + 'px)'; }
-  function step(ts){
-    if(!scroll.playing) return;
-    if(!scroll.last) scroll.last=ts;
-    const dt=(ts-scroll.last)/1000; scroll.last=ts;
-    scroll.pos += state.speed*dt;
-    const max=maxScroll();
-    if(scroll.pos>=max){ scroll.pos=max; renderScroll(); pauseScroll(); return; }
-    renderScroll();
-    scroll.raf=requestAnimationFrame(step);
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:'user',width:{ideal:1280},height:{ideal:720}},audio:true
+    });
+    cam.srcObject=stream;
+    cam.classList.add('mir');
+    try{await cam.play();}catch(e){}
+    if(!window.MediaRecorder)silentMode('这个浏览器不支持录像，已切换到纯提词模式。');
+  }catch(err){
+    var n=err&&err.name||'';
+    var msg=(n==='NotAllowedError')
+      ? '摄像头权限被拒绝。如果是在页面内嵌窗口里打开的，请用浏览器直接打开本页再试。'
+      : (n==='NotFoundError'?'没有找到摄像头，已切换到纯提词模式。':'无法开启摄像头（'+n+'），已切换到纯提词模式。');
+    silentMode(msg);
   }
-  function playScroll(){ if(scroll.playing) return; scroll.playing=true; scroll.last=0; playBtn.textContent='⏸️'; scroll.raf=requestAnimationFrame(step); }
-  function pauseScroll(){ scroll.playing=false; cancelAnimationFrame(scroll.raf); playBtn.textContent='▶️'; }
-  function resetScroll(){ scroll.pos=0; renderScroll(); }
+}
+function closeCam(){
+  if(stream){stream.getTracks().forEach(function(t){t.stop();});stream=null;}
+  cam.srcObject=null;
+}
+function startClock(){t0=Date.now();clock.textContent='00:00';
+  tInt=setInterval(function(){clock.textContent=mmss((Date.now()-t0)/1000);},250);}
+function stopClock(){clearInterval(tInt);tInt=null;}
 
-  playBtn.addEventListener('click',()=> scroll.playing?pauseScroll():playScroll());
-  restartBtn.addEventListener('click',()=>{ resetScroll(); playScroll(); });
-  // tap on text area toggles play/pause too
-  promptWrap.addEventListener('click',()=> scroll.playing?pauseScroll():playScroll());
+function stamp(){
+  var d=new Date(),p=function(n){return String(n).padStart(2,'0');};
+  return ''+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());
+}
+function startRec(){
+  if(!stream){toast('当前是纯提词模式');return;}
+  chunks=[];mime=pickMime();
+  try{rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);}
+  catch(e){silentMode('这个浏览器不支持录像，已切换到纯提词模式。');toast('无法录像，已切换到纯提词模式');return;}
+  rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+  rec.onstop=wrapUp;
+  rec.start();
+  rolling=true;shutter.classList.add('rolling');tc.classList.add('rolling');
+  shutter.setAttribute('aria-label','停止录制');
+  startClock();play();
+}
+function stopRec(){
+  if(rec&&rec.state!=='inactive')rec.stop();
+  rolling=false;shutter.classList.remove('rolling');tc.classList.remove('rolling');
+  shutter.setAttribute('aria-label','开始录制');
+  stopClock();pause();
+}
+function wrapUp(){
+  var type=(mime||'video/webm').split(';')[0];
+  var blob=new Blob(chunks,{type:type});
+  if(url)URL.revokeObjectURL(url);
+  url=URL.createObjectURL(blob);
+  var ext=type.indexOf('mp4')>=0?'mp4':'webm';
+  keep.href=url;keep.download='teleprompter-'+stamp()+'.'+ext;
+  rv.src=url;
+  rvNote.textContent=(ext==='mp4')
+    ? '点「保存视频」下载；或长按画面选择「存储到相册」。'
+    : '这台设备录出的是 WebM 格式，部分相册不支持，可先保存到「文件」。';
+  closeCam();releaseAwake();
+  show(review);
+}
 
-  // live font / speed buttons on record screen
-  $('#fontUp').addEventListener('click',e=>{e.stopPropagation(); state.font=Math.min(96,state.font+2); store.set('tp_font',state.font); applyPrompt(); fontRange.value=state.font; refreshEditUI(); });
-  $('#fontDown').addEventListener('click',e=>{e.stopPropagation(); state.font=Math.max(24,state.font-2); store.set('tp_font',state.font); applyPrompt(); fontRange.value=state.font; refreshEditUI(); });
-  $('#speedUp').addEventListener('click',e=>{e.stopPropagation(); state.speed=Math.min(200,state.speed+5); store.set('tp_speed',state.speed); applyPrompt(); speedRange.value=state.speed; refreshEditUI(); });
-  $('#speedDown').addEventListener('click',e=>{e.stopPropagation(); state.speed=Math.max(10,state.speed-5); store.set('tp_speed',state.speed); applyPrompt(); speedRange.value=state.speed; refreshEditUI(); });
+function runCountdown(done){
+  if(!S.cd){done();return;}
+  var n=3;cd.style.display='flex';cd.textContent=n;
+  var iv=setInterval(function(){
+    n--;
+    if(n<=0){clearInterval(iv);cd.style.display='none';done();}
+    else cd.textContent=n;
+  },1000);
+}
 
-  // ---------- camera + recording ----------
-  let mediaStream=null, recorder=null, chunks=[], recMime='', recording=false, lastURL=null;
-  let timerInt=null, timerStart=0;
+shutter.addEventListener('click',function(){
+  if(!S.cam||!stream){sc.run?pause():play();return;}
+  if(rolling){stopRec();return;}
+  runCountdown(startRec);
+});
 
-  function pickMime(){
-    const opts=['video/mp4;codecs=h264,aac','video/mp4','video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'];
-    if(!window.MediaRecorder) return '';
-    for(const o of opts){ try{ if(MediaRecorder.isTypeSupported(o)) return o; }catch(e){} }
-    return '';
-  }
+/* ─── enter prompter ─── */
+$('#go').addEventListener('click',async function(){
+  if(!scriptEl.value.trim()){toast('请先输入文字稿');scriptEl.focus();return;}
+  textEl.textContent=scriptEl.value;
+  applyType();
+  show(stage);
+  rewindAll();
+  await openCam();
+  keepAwake();
+  setTimeout(function(){rewindAll();},60);
+  toast(S.cam&&stream?'准备好后点红色按钮开始':'点白色按钮开始滚动');
+});
 
-  async function openCamera(){
-    if(!state.camera){ cam.style.display='none'; camOff.style.display='flex'; return true; }
-    cam.style.display=''; camOff.style.display='none';
-    try{
-      mediaStream = await navigator.mediaDevices.getUserMedia({
-        video:{ facingMode:'user', width:{ideal:1280}, height:{ideal:720} },
-        audio:true
-      });
-      cam.srcObject=mediaStream;
-      cam.classList.add('mirror');       // mirror preview for natural feel (recording stays un-mirrored)
-      await cam.play().catch(()=>{});
-      return true;
-    }catch(err){
-      console.warn(err);
-      cam.style.display='none'; camOff.style.display='flex';
-      camOff.querySelector('div:nth-child(2)').textContent='无法开启摄像头：'+(err.name||'');
-      toast('摄像头/麦克风被拒绝，进入纯提词模式');
-      state.camera=false;
-      return true;
-    }
-  }
-  function closeCamera(){ if(mediaStream){ mediaStream.getTracks().forEach(t=>t.stop()); mediaStream=null; } cam.srcObject=null; }
+function leave(){
+  if(rolling)stopRec();
+  pause();closeCam();releaseAwake();show(setup);refreshSetup();
+}
+quit.addEventListener('click',function(){
+  if(rolling&&!confirm('正在录制，确定退出？'))return;
+  leave();
+});
+rvBack.addEventListener('click',function(){show(setup);refreshSetup();});
+again.addEventListener('click',async function(){
+  show(stage);rewindAll();await openCam();keepAwake();
+});
+keep.addEventListener('click',function(){toast('已开始下载，可在「文件」或「相册」中查看');});
 
-  function fmt(ms){ const s=Math.floor(ms/1000); return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
-  function startTimer(){ timerStart=performance.now(); timerEl.textContent='00:00'; timerInt=setInterval(()=>timerEl.textContent=fmt(performance.now()-timerStart),250); }
-  function stopTimer(){ clearInterval(timerInt); timerInt=null; }
+window.addEventListener('resize',function(){
+  if(stage.classList.contains('on')){sc.pos=Math.min(sc.pos,maxPos());paint();}
+  if(setup.classList.contains('on'))refreshSetup();
+});
 
-  function startRecording(){
-    if(!mediaStream){ toast('纯提词模式无法录像'); return; }
-    chunks=[]; recMime=pickMime();
-    try{
-      recorder = recMime ? new MediaRecorder(mediaStream,{mimeType:recMime}) : new MediaRecorder(mediaStream);
-    }catch(e){ toast('此浏览器不支持录像'); return; }
-    recorder.ondataavailable=e=>{ if(e.data&&e.data.size) chunks.push(e.data); };
-    recorder.onstop=finishRecording;
-    recorder.start();
-    recording=true;
-    recBtn.classList.add('recording');
-    statusPill.classList.add('live');
-    startTimer();
-    // auto-start the scroll when you begin recording
-    playScroll();
-  }
-  function stopRecording(){
-    if(recorder && recorder.state!=='inactive'){ recorder.stop(); }
-    recording=false; recBtn.classList.remove('recording'); statusPill.classList.remove('live');
-    stopTimer(); pauseScroll();
-  }
-  function finishRecording(){
-    const type=(recMime||'video/webm').split(';')[0];
-    const blob=new Blob(chunks,{type});
-    if(lastURL) URL.revokeObjectURL(lastURL);
-    lastURL=URL.createObjectURL(blob);
-    const ext = type.indexOf('mp4')>=0 ? 'mp4' : 'webm';
-    saveLink.href=lastURL; saveLink.download='teleprompter-'+ts()+'.'+ext;
-    reviewVideo.src=lastURL;
-    closeCamera();
-    show(reviewScreen);
-  }
-  function ts(){ const d=new Date(); const p=n=>String(n).padStart(2,'0');
-    return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds()); }
-
-  // record button behaviour
-  recBtn.addEventListener('click',()=>{
-    if(!state.camera){ // no camera: button toggles scroll instead
-      scroll.playing?pauseScroll():playScroll(); return;
-    }
-    recording ? stopRecording() : startRecording();
-  });
-
-  // ---------- countdown ----------
-  function runCountdown(cb){
-    if(!state.countdown){ cb(); return; }
-    let n=3; countdownEl.style.display='flex'; countdownEl.textContent=n;
-    const iv=setInterval(()=>{ n--; if(n<=0){ clearInterval(iv); countdownEl.style.display='none'; cb(); } else countdownEl.textContent=n; },1000);
-  }
-
-  // ---------- start flow ----------
-  $('#startBtn').addEventListener('click',async ()=>{
-    const txt=scriptEl.value.trim();
-    if(!txt){ toast('请先输入文字稿'); scriptEl.focus(); return; }
-    promptInner.textContent=scriptEl.value;
-    applyPrompt();
-    resetScroll();
-    // hide record button role if no camera
-    recBtn.querySelector('.inner').style.background = state.camera ? 'var(--rec)' : 'transparent';
-    show(recScreen);
-    await openCamera();
-    // let layout settle then place text below top so first line is readable
-    setTimeout(()=>{ resetScroll(); }, 60);
-    runCountdown(()=>{ if(state.camera) toast('点红色按钮开始录制'); else playScroll(); });
-  });
-
-  // ---------- exit / back ----------
-  function leaveRecord(){
-    if(recording) stopRecording();
-    pauseScroll(); closeCamera(); show(editScreen);
-  }
-  exitBtn.addEventListener('click',()=>{
-    if(recording){ if(!confirm('正在录制，确定退出？')) return; }
-    leaveRecord();
-  });
-
-  reviewBack.addEventListener('click',()=> show(editScreen));
-  redoBtn.addEventListener('click',async ()=>{
-    show(recScreen); await openCamera(); resetScroll();
-    runCountdown(()=>{ if(!state.camera) playScroll(); else toast('点红色按钮开始录制'); });
-  });
-  saveLink.addEventListener('click',()=> toast('已开始下载，可在「文件 / 相册」中查看'));
-
-  // keep prompt layout correct on rotation
-  window.addEventListener('resize',()=>{ if(recScreen.classList.contains('active')) renderScroll(); });
-
-  // apply initial prompt sizing values to mini labels
-  applyPrompt();
+applyType();
 })();
 </script>
 </body>
